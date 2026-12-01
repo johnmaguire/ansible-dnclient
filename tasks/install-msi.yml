@@ -69,6 +69,17 @@
   register: dnclient_msi_file
   when: (dnclient_installed.stdout | trim) != dnclient_msi_numeric
 
+# A checksum served beside the MSI falls with it; Defined Networking's
+# Authenticode signature does not, so it is what admits a download.
+- name: Verify the dnclient MSI signature
+  ansible.windows.win_shell: |
+    $s = Get-AuthenticodeSignature '{{ dnclient_msi_file.dest }}'
+    if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notlike 'CN="{{ dnclient_windows_signer }}",*') {
+      throw "dnclient MSI signature: $($s.Status) $($s.SignerCertificate.Subject)"
+    }
+  changed_when: false
+  when: dnclient_msi_file is not skipped
+
 - name: Install dnclient
   ansible.windows.win_package:
     path: "{{ dnclient_msi_file.dest }}"

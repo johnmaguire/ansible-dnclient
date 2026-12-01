@@ -73,11 +73,34 @@
 - name: Download latest dnclient
   ansible.builtin.get_url:
     url: "{{ dnclient_latest_url }}"
-    dest: "{{ dnclient_install_dir }}/dnclient"
+    dest: "{{ dnclient_install_dir }}/dnclient.download"
     # Pre-release builds ship a .sha256 sidecar; the downloads API does not.
     checksum: "{{ ('sha256:' ~ dnclient_latest_url ~ '.sha256') if dnclient_track == 'unstable' else omit }}"
     mode: '0755'
     force: true
+  when: dnclient_custom_binary is not defined
+
+# A checksum served beside the binary falls with it; Defined Networking's
+# Developer ID signature does not, so it is what admits a download.
+- name: Verify the dnclient signature
+  ansible.builtin.command:
+    argv:
+      - codesign
+      - --verify
+      - --strict
+      - -R=anchor apple generic and certificate leaf[subject.OU] = "{{ dnclient_macos_team_id }}"
+      - "{{ dnclient_install_dir }}/dnclient.download"
+  changed_when: false
+  when: dnclient_custom_binary is not defined
+
+- name: Install the downloaded dnclient binary
+  ansible.builtin.copy:
+    src: "{{ dnclient_install_dir }}/dnclient.download"
+    remote_src: true
+    dest: "{{ dnclient_install_dir }}/dnclient"
+    owner: root
+    group: "{{ dnclient_root_group }}"
+    mode: '0755'
   when: dnclient_custom_binary is not defined
   notify: restart dnclient
 

@@ -51,3 +51,8 @@ dnclient_download_key: "{{ 'macos-universal-server' if dnclient_os == 'macos' el
 # and, when enabled, IPv6).
 dn_network_id: "{{ dnclient_network_id | default(dn_network_results.json.data[0].id) }}"
 dn_network_cidrs: "{{ dnclient_network_cidrs | default(dn_network_results.json.data[0].cidrs) }}"
+
+# Defined Networking's code-signing identities: the Apple Developer ID team
+# and the Authenticode signer's CN. Releases are installed only if signed by them.
+dnclient_macos_team_id: 576H3XS7FP
+dnclient_windows_signer: Defined Networking, Inc
